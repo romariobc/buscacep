@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Busca CEP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            text-align: center;
+            letter-spacing: -0.5px;
+        }
+
+        .input-group {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        #cepInput {
+            border: none;
+            padding: 16px 20px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        #cepInput:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        #searchBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 16px 30px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        #searchBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        #searchBtn:active {
+            transform: translateY(0);
+        }
+
+        #result {
+            animation: fadeIn 0.5s ease;
+        }
+
+        h2 {
+            color: #667eea;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .table {
+            border: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .table tbody tr {
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s ease;
+        }
+
+        .table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f8f9ff;
+        }
+
+        .table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            padding: 15px 20px;
+            width: 35%;
+            border: none;
+        }
+
+        .table td {
+            padding: 15px 20px;
+            color: #555;
+            border: none;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 15px rgba(220, 53, 69, 0.2);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 1.6rem;
+            }
+
+            .table th,
+            .table td {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="mb-4">Busca CEP</h1>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="input-group mb-3">
+                    <input type="text" id="cepInput" class="form-control" placeholder="Digite o CEP" maxlength="8">
+                    <button class="btn btn-primary" type="button" id="searchBtn">Buscar</button>
+                </div>
+            </div>
+        </div>
+        <div id="result" class="mt-4 hidden">
+            <h2>Resultado:</h2>
+            <table class="table table-bordered">
+                <tbody>
+                    <tr>
+                        <th>CEP</th>
+                        <td id="cep"></td>
+                    </tr>
+                    <tr>
+                        <th>Logradouro</th>
+                        <td id="logradouro"></td>
+                    </tr>
+                    <tr>
+                        <th>Bairro</th>
+                        <td id="bairro"></td>
+                    </tr>
+                    <tr>
+                        <th>Cidade</th>
+                        <td id="localidade"></td>
+                    </tr>
+                    <tr>
+                        <th>Estado</th>
+                        <td id="uf"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="error" class="alert alert-danger mt-4 hidden" role="alert"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cepInput = document.getElementById('cepInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const result = document.getElementById('result');
+            const error = document.getElementById('error');
+
+            searchBtn.addEventListener('click', buscarCEP);
+            cepInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    buscarCEP();
+                }
+            });
+
+            function buscarCEP() {
+                const cep = cepInput.value.replace(/\D/g, '');
+                if (cep.length !== 8) {
+                    mostrarErro('CEP inválido. Digite 8 números.');
+                    return;
+                }
+
+                fetch(`https://viacep.com.br/ws/${cep}/json/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.erro) {
+                            mostrarErro('CEP não encontrado.');
+                        } else {
+                            exibirResultado(data);
+                        }
+                    })
+                    .catch(error => {
+                        mostrarErro('Ocorreu um erro ao buscar o CEP.');
+                        console.error('Erro:', error);
+                    });
+            }
+
+            function exibirResultado(data) {
+                for (const key in data) {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        element.textContent = data[key];
+                    }
+                }
+                result.classList.remove('hidden');
+                error.classList.add('hidden');
+            }
+
+            function mostrarErro(mensagem) {
+                error.textContent = mensagem;
+                error.classList.remove('hidden');
+                result.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
